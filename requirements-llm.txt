@@ -1,0 +1,6 @@
+# kit/00_hello.ipynb (needs an NVIDIA GPU, e.g. a free Colab or Kaggle T4).
+# torch is preinstalled on Colab and Kaggle; install it yourself only on a local machine.
+transformers==5.24.1
+accelerate==1.16.0
+bitsandbytes==0.50.2
+pandas
