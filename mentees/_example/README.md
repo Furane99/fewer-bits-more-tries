@@ -5,7 +5,7 @@
 
 **Question:** <one sentence from your pitch>
 
-**Model · task · checker:** <e.g. Qwen2.5-1.5B-Instruct · Bengali maths (MGSM) · exact match>
+**Model, task, checker:** <e.g. Qwen2.5-1.5B-Instruct, Bengali maths (MGSM), exact match on the final number>
 
 ## Progress
 

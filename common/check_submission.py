@@ -2,8 +2,8 @@
 """Check a mentee's weekly submission folder.
 
 Usage:
-    python scripts/check_submission.py mentees/<handle>          # check one folder locally
-    python scripts/check_submission.py --changed changed.txt     # CI: check folders touched by a PR
+    python common/check_submission.py mentees/<handle>          # check one folder locally
+    python common/check_submission.py --changed changed.txt     # CI: check folders touched by a PR
 
 Only the Python standard library is used, so it runs anywhere.
 To add a week, add an entry to REQUIRED below.
@@ -27,6 +27,37 @@ REQUIRED = {
         "filled_markdown": ["pitch.md"],
         "csv_rows": {"hello_results.csv": (["version", "weights_gb", "peak_gb", "tokens_per_s", "correct_of_5"], 3)},
         "json_keys": {"week1_results.json": ["bits", "float_accuracy", "firmware_accuracy"]},
+    },
+    "week2": {
+        "files": ["problems.jsonl", "first_cuts.ipynb"],
+        "notebooks_with_outputs": ["first_cuts.ipynb"],
+        "answered_notebooks": ["first_cuts.ipynb"],
+        "min_runs": 4,
+        "min_lines": {"problems.jsonl": 50},
+    },
+    "week3": {
+        "files": ["quality_cliff.ipynb", "cliff.png", "failures.csv", "memo.md", "prediction.md"],
+        "notebooks_with_outputs": ["quality_cliff.ipynb"],
+        "answered_notebooks": ["quality_cliff.ipynb"],
+        "filled_markdown": ["memo.md", "prediction.md"],
+        "csv_rows": {"failures.csv": (["id", "config", "error_type"], 30)},
+        "csv_filled": {"failures.csv": ["error_type"]},
+    },
+    "week4": {
+        "files": ["more_tries.ipynb", "coverage.png"],
+        "notebooks_with_outputs": ["more_tries.ipynb"],
+        "answered_notebooks": ["more_tries.ipynb"],
+        "min_runs": 3,
+    },
+    "week5": {
+        "files": ["break_even.ipynb", "curves.png", "frontier_memory.png", "frontier_time.png", "findings.md"],
+        "notebooks_with_outputs": ["break_even.ipynb"],
+        "answered_notebooks": ["break_even.ipynb"],
+        "filled_markdown": ["findings.md"],
+    },
+    "week6": {
+        "files": ["report.md", "demo.md"],
+        "filled_markdown": ["report.md", "demo.md"],
     },
 }
 
@@ -104,6 +135,17 @@ def check_week(week_dir, spec):
         if len(rows) < min_rows:
             problems.append(f"{name}: expected at least {min_rows} rows, found {len(rows)}")
 
+    for name, cols in spec.get("csv_filled", {}).items():
+        p = week_dir / name
+        if not p.exists():
+            continue
+        with p.open(newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        for col in cols:
+            empty = sum(1 for r in rows if not (r.get(col) or "").strip())
+            if empty:
+                problems.append(f"{name}: {empty} row(s) have an empty '{col}'")
+
     for name, keys in spec.get("json_keys", {}).items():
         p = week_dir / name
         if not p.exists():
@@ -115,6 +157,19 @@ def check_week(week_dir, spec):
                 problems.append(f"{name}: missing key(s) {missing}")
         except Exception as e:
             problems.append(f"{name} is not valid JSON ({e})")
+
+    for name, n_min in spec.get("min_lines", {}).items():
+        p = week_dir / name
+        if p.exists():
+            n = sum(1 for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip())
+            if n < n_min:
+                problems.append(f"{name}: only {n} problems (expected 200, at least {n_min})")
+
+    if "min_runs" in spec:
+        runs = list((week_dir / "compact").glob("*.meta.json"))
+        if len(runs) < spec["min_runs"]:
+            problems.append(f"compact/: expected at least {spec['min_runs']} runs saved by run(), "
+                            f"found {len(runs)}. Commit the compact/ folder (not samples/)")
     return problems, warnings
 
 
@@ -126,6 +181,12 @@ def check_mentee(folder):
         if f.is_file() and f.stat().st_size > MAX_BYTES:
             problems.append(f"{f.relative_to(folder)} is over 50 MB. Host it on Kaggle or Hugging Face and link it")
     weeks = sorted(d for d in folder.iterdir() if d.is_dir() and d.name in REQUIRED)
+    if any(w.name != "week1" for w in weeks):
+        rpath = folder / "results.csv"
+        if not rpath.exists():
+            problems.append("results.csv is missing. run() writes it when you pass results_csv")
+        else:
+            problems += check_results_csv(rpath)
     if not weeks:
         warnings.append("no week folders found yet")
     for week_dir in weeks:
@@ -135,18 +196,27 @@ def check_mentee(folder):
     return problems, warnings
 
 
-def check_results_csv():
-    path = ROOT / "results" / "results.csv"
+def check_results_csv(path):
     problems = []
     with path.open(newline="", encoding="utf-8") as f:
         reader = csv.reader(f)
         header = next(reader, [])
         if header != RESULTS_HEADER:
             problems.append("results.csv header was changed. Restore it exactly")
+            return problems
+        acc = RESULTS_HEADER.index("accuracy")
         for i, row in enumerate(reader, start=2):
-            if row and len(row) != len(RESULTS_HEADER):
+            if not row:
+                continue
+            if len(row) != len(RESULTS_HEADER):
                 problems.append(f"results.csv line {i}: {len(row)} fields, expected {len(RESULTS_HEADER)} "
                                 f"(no commas inside values)")
+                continue
+            try:
+                if not 0 <= float(row[acc]) <= 1:
+                    raise ValueError
+            except ValueError:
+                problems.append(f"results.csv line {i}: accuracy must be a number from 0 to 1")
     return problems
 
 
@@ -154,19 +224,27 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folders", nargs="*", help="mentee folders to check")
     ap.add_argument("--changed", help="file listing changed paths (one per line), as produced by git diff")
+    ap.add_argument("--root", help="repo root (default: the folder above common/)")
     args = ap.parse_args()
+    global ROOT
+    if args.root:
+        ROOT = Path(args.root).resolve()
 
-    folders, check_results = [Path(f) for f in args.folders], False
+    folders, failed = [Path(f) for f in args.folders], False
     if args.changed:
         changed = [ln.strip() for ln in Path(args.changed).read_text().splitlines() if ln.strip()]
         handles = sorted({p.split("/")[1] for p in changed if p.startswith("mentees/") and p.count("/") >= 2})
         folders += [ROOT / "mentees" / h for h in handles if not h.startswith("_")]
-        check_results = any(p.startswith("results/") for p in changed)
-        outside = [p for p in changed if not p.startswith(("mentees/", "results/"))]
+        outside = [p for p in changed if not p.startswith("mentees/") or p.startswith("mentees/_")]
         if outside:
-            print("Note: this PR also changes files outside mentees/ and results/:", *outside, sep="\n  ")
+            failed = True
+            print("FIX: a submission should only change your own folder, mentees/<your-handle>/.")
+            print("     These files are outside it. Undo the changes (git checkout main -- <file>):",
+                  *outside, sep="\n       ")
+        if len(handles) > 1:
+            failed = True
+            print("FIX: this pull request changes more than one mentee folder:", ", ".join(handles))
 
-    failed = False
     for folder in folders:
         folder = folder if folder.is_absolute() else (Path.cwd() / folder)
         print(f"\n== {folder.name} ==")
@@ -183,16 +261,7 @@ def main():
         else:
             print("  all required files look good")
 
-    if check_results:
-        problems = check_results_csv()
-        print("\n== results/results.csv ==")
-        for p in problems:
-            print("  FIX: ", p)
-        failed = failed or bool(problems)
-        if not problems:
-            print("  format OK")
-
-    if not folders and not check_results:
+    if not folders and not args.changed:
         print("Nothing to check.")
     sys.exit(1 if failed else 0)
 

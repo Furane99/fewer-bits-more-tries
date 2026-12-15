@@ -13,6 +13,14 @@ hls_builds/
 # Local-only outputs when running outside the repo layout
 week1_outputs/
 
+# Full reply texts from run(): large, keep them on Drive or Kaggle instead
+samples/
+
+# Secrets
+.env
+*.key
+kaggle.json
+
 # Model weights and caches: never commit these
 *.safetensors
 *.bin

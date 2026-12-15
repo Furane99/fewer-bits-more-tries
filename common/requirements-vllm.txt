@@ -1,0 +1,6 @@
+# Weeks 4-5 sampling with vLLM (NVIDIA GPU with compute capability 7.5 or newer: T4 and up).
+# Install in a fresh runtime: vLLM pins its own torch (2.14.0) and transformers versions.
+# The extra-quant extra adds the GGUF loader, which is a separate plugin in this vLLM version.
+vllm[extra-quant]==0.34.0
+pandas
+matplotlib
