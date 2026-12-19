@@ -1,0 +1,15 @@
+{"version": "16-bit", "question": "arithmetic", "reply": "391", "correct": true}
+{"version": "16-bit", "question": "time", "reply": "315", "correct": false}
+{"version": "16-bit", "question": "hindi", "reply": "10", "correct": false}
+{"version": "16-bit", "question": "bengali", "reply": "১৩", "correct": false}
+{"version": "16-bit", "question": "json", "reply": "```json\n{\n  \"city\": \"Paris\",\n  \"country\": \"France\"\n}\n```", "correct": true}
+{"version": "8-bit (bitsandbytes)", "question": "arithmetic", "reply": "391", "correct": true}
+{"version": "8-bit (bitsandbytes)", "question": "time", "reply": "315", "correct": false}
+{"version": "8-bit (bitsandbytes)", "question": "hindi", "reply": "10", "correct": false}
+{"version": "8-bit (bitsandbytes)", "question": "bengali", "reply": "মোট আপেল: ১২ + ৮ = ২৪", "correct": false}
+{"version": "8-bit (bitsandbytes)", "question": "json", "reply": "```json\n{\n  \"city\": \"Paris\",\n  \"country\": \"France\"\n}\n```", "correct": true}
+{"version": "4-bit NF4 (bitsandbytes)", "question": "arithmetic", "reply": "391", "correct": true}
+{"version": "4-bit NF4 (bitsandbytes)", "question": "time", "reply": "3小时35分钟 = 215分钟", "correct": true}
+{"version": "4-bit NF4 (bitsandbytes)", "question": "hindi", "reply": "10 सेब", "correct": false}
+{"version": "4-bit NF4 (bitsandbytes)", "question": "bengali", "reply": "মোট আপেল হবে:\n\n12 + 8 = 20\n\nশুধু সংখ্যা লিখে: 20", "correct": true}
+{"version": "4-bit NF4 (bitsandbytes)", "question": "json", "reply": "```json\n{\n  \"city\": \"Paris\",\n  \"country\": \"France\"\n}\n```", "correct": true}
