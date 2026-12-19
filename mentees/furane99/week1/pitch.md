@@ -2,7 +2,7 @@
 
 ## 1. My question
 
-How does reducing the precision of Qwen2.5-1.5B-Instruct affect its accuracy, memory usage and generation speed on Hindi arithmetic word problems, and are multi-step questions more affected than simple one-step questions?
+How does reducing the precision of Qwen2.5-1.5B-Instruct affect its accuracy, memory usage and generation speed on Hindi arithmetic word problems, and are higher-step questions more affected than lower-step questions?
 
 ## 2. Model
 
@@ -17,21 +17,21 @@ How does reducing the precision of Qwen2.5-1.5B-Instruct affect its accuracy, me
 
 | | |
 |---|---|
-| Task | Solving grade-school arithmetic word problems written in Hindi, including both simple and multi-step calculations. |
-| Dataset and link | [AI4Bharat Indic-GSM8K](https://huggingface.co/datasets/ai4bharat/indic-gsm8k). I will use the Hindi translation columns from its test split. |
+| Task | Solving grade-school arithmetic word problems written in Hindi, including questions with different numbers of arithmetic steps. |
+| Dataset and link | [AI4Bharat Indic-GSM8K](https://huggingface.co/datasets/ai4bharat/indic-gsm8k). I will use the Hindi question and answer translation columns from its test split. |
 | Licence | Apache License 2.0, as specified on the dataset card. |
 | How an answer is checked | I will compare the final numerical answer with the reference answer using exact matching. Devanagari digits will first be converted into standard 0–9 digits, and number formatting such as commas will be normalised. |
-| My 200 problems | I will select 200 problems from the 1,319 available test examples using a fixed random seed of 0. I will save the selected questions and answers in `problems.jsonl` and keep this exact set unchanged throughout the project. I will also classify them as one-step or multi-step using their reference solutions. |
+| My 200 problems | I will select 200 problems from the 1,319 available test examples using a fixed random seed of 0. I will save the selected questions and answers in `problems.jsonl` and keep this exact set unchanged throughout the project. I will group questions by reasoning depth using the number of arithmetic steps in their reference solutions (2–4 steps versus 5–8 steps). |
 
 ## 4. Metric
 
-The main metric will be exact-answer accuracy, calculated as the number of problems answered correctly divided by the total number of problems (200). I will also report accuracy separately for one-step and multi-step problems to see whether quantization affects the two types differently.
+The main metric will be exact-answer accuracy, calculated as the number of problems answered correctly divided by the total number of problems (200). I will also report accuracy separately for the lower-step and higher-step groups to see whether quantization affects the two types differently.
 
 Along with accuracy, I will record model weight memory, peak GPU memory usage and generation speed in tokens per second. I will use the confidence intervals and paired comparisons provided by the evaluation notebook to understand whether differences between configurations are meaningful.
 
 ## 5. Hypothesis
 
-I expect multi-step arithmetic questions to be affected more by quantization than simple one-step questions, with the difference becoming more noticeable at lower precision. My reasoning is that multi-step questions require the model to keep track of intermediate values and perform several calculations, so small changes caused by quantization might make these tasks harder.
+I expect higher-step arithmetic questions to be affected more by quantization than lower-step questions, with the difference becoming more noticeable at lower precision. My reasoning is that questions requiring more calculations make the model keep track of more intermediate values, so small changes caused by quantization might make these tasks harder.
 
 ## 6. Risks and plan B
 
