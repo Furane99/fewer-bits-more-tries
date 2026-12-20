@@ -1,36 +1,31 @@
 # Week 2: First Cuts — Hindi arithmetic
 
-## Experiment question
+## Experiment
 
-Does quantizing Qwen2.5-1.5B-Instruct change how accurately it solves Hindi grade-school arithmetic problems, and how does that trade-off compare with memory use and generation speed?
+I tested `Qwen/Qwen2.5-1.5B-Instruct` on 200 Hindi word problems sampled with seed 0 from the 1,319-example test split of [AI4Bharat Indic-GSM8K](https://huggingface.co/datasets/ai4bharat/indic-gsm8k). The exact same frozen questions were used for all configurations. Hindi digits and number formatting were normalised before exact-answer checking.
 
-## Data
+The four configurations were FP16, bitsandbytes 8-bit, bitsandbytes NF4 4-bit, and GGUF Q4_K_M. All runs used greedy decoding on a Google Colab Tesla T4.
 
-The questions come from the Hindi translation fields in the test split of [AI4Bharat Indic-GSM8K](https://huggingface.co/datasets/ai4bharat/indic-gsm8k). The source test split contains 1,319 examples. I froze 200 examples using random seed 0 and saved the selected questions and reference answers in `problems.jsonl`.
+## Measured results
 
-This file is the fixed evaluation set for the comparison. It should not be regenerated or edited between model configurations.
+| Configuration | Accuracy | Weight size (GB) | Peak GPU memory (GB) | Generation time (s) | Tokens/s |
+|---|---:|---:|---:|---:|---:|
+| FP16 | 10.0% | 3.087 | 3.630 | 428.5 | 64.82 |
+| BNB 8-bit | 12.0% | 1.777 | 2.438 | 1964.2 | 17.84 |
+| BNB NF4 4-bit | 8.0% | 1.122 | 1.755 | 733.2 | 90.83 |
+| GGUF Q4_K_M | 10.0% | 1.117 | 4.099 | 506.3 | 104.11 |
 
-The answer checker compares the final numerical answer with the reference answer. It normalises Devanagari digits to 0–9 and removes common number-formatting differences before exact matching.
+The FP16 accuracy was 20/200 (10%). BNB 8-bit reached 24/200 (12%), BNB NF4 16/200 (8%), and GGUF Q4_K_M 20/200 (10%). The small accuracy differences were not statistically significant in the paired McNemar tests. GGUF Q4_K_M was 2 percentage points above BNB NF4, but the direct paired test gave p = 0.5413. The harness loaded GGUF through Transformers after dequantizing the checkpoint; therefore, the reported 4.099 GB peak is specific to this loading path and should not be read as the runtime memory of a packed llama.cpp GGUF deployment.
 
-## Model and configurations
+## Interpretation and limitation
 
-- Model: `Qwen/Qwen2.5-1.5B-Instruct`
-- Reference: `fp16`
-- Quantized runs: `bnb-8bit`, `bnb-4bit`, and `gguf-q4_k_m`
-- Hardware: Google Colab NVIDIA T4
+The published Qwen2.5-1.5B-Instruct GSM8K score is 73.2%, but this experiment uses Hindi-translated questions and a different prompt and evaluation setup, so the numbers are not directly comparable. The low absolute accuracy is an important result and a limitation of this Hindi task/model setup; it should not be presented as a like-for-like reproduction of the English benchmark.
 
-All configurations are evaluated on the same 200 questions. The comparison records exact-match accuracy, model weight size, peak GPU memory, wall-clock generation time and generated-token count. Paired differences are examined with McNemar's test.
-
-## Run notes
-
-The eight-question FP16 pilot was inspected before the full comparison to check the replies and answer extraction. The four-configuration run is being carried out in the Week 2 notebook. At the time this setup note was written, the BNB 8-bit run had completed and BNB 4-bit was running; the remaining run and final analysis had not yet been completed.
-
-No full-set accuracy or efficiency result is claimed in this setup note. The final measurements belong in the executed notebook and in the parent `results.csv` file once all configurations have actually completed.
+The inspected GGUF errors included using subtraction instead of division, applying a fraction to the wrong quantity, adding an unnecessary factor, and leaving out items when summing a multi-part total. These are examples from the fixed set, not proof that every 4-bit response fails in the same way.
 
 ## Files
 
-- `first_cuts.ipynb` — executed Week 2 notebook with outputs and written answers.
-- `problems.jsonl` — the frozen 200-question evaluation set.
-- `compact/` — compact per-run predictions and metadata produced by the shared harness. Keep the `*.jsonl` and `*.meta.json` files; the larger raw `samples/` files are not part of the submission.
-- `../results.csv` — one results row per run/selector, written by the harness.
-
+- `first_cuts.ipynb`: executed notebook, analysis, paired tests and written answers.
+- `problems.jsonl`: frozen 200 Hindi questions and reference answers.
+- `compact/`: per-problem predictions and run metadata for all four configurations.
+- `../results.csv`: four measured rows written by the evaluation harness.
