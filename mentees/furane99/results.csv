@@ -1,0 +1,5 @@
+mentee,model,quant_method,bits,task,n_problems,n_samples,selector,accuracy,weights_gb,peak_mem_gb,wall_clock_s,tokens_generated,gpu,notes
+furane99,Qwen2.5-1.5B-Instruct,none,16,indic_gsm8k_hi,200,1,greedy,0.1,3.087,3.63,428.5,27774,T4,quant=fp16 backend=hf T=0.0 bpw=16.00
+furane99,Qwen2.5-1.5B-Instruct,bnb,8,indic_gsm8k_hi,200,1,greedy,0.12,1.777,2.438,1964.2,35048,T4,quant=bnb-8bit backend=hf T=0.0 bpw=9.21
+furane99,Qwen2.5-1.5B-Instruct,bnb,4,indic_gsm8k_hi,200,1,greedy,0.08,1.122,1.755,733.2,66595,T4,quant=bnb-4bit backend=hf T=0.0 bpw=10.10
+furane99,Qwen2.5-1.5B-Instruct,gguf,4,indic_gsm8k_hi,200,1,greedy,0.1,1.117,4.099,506.3,52710,T4,quant=gguf-q4_k_m backend=hf T=0.0 bpw=5.03
