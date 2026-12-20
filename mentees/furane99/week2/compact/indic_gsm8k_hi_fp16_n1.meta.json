@@ -1,0 +1,23 @@
+{
+ "model": "Qwen2.5-1.5B-Instruct",
+ "quant": "fp16",
+ "quant_method": "none",
+ "bits": 16,
+ "bits_per_weight": 16.0,
+ "backend": "hf",
+ "task": "indic_gsm8k_hi",
+ "n_problems": 200,
+ "n_samples": 1,
+ "temperature": 0.0,
+ "top_p": 0.95,
+ "max_new_tokens": 512,
+ "seed": 0,
+ "weights_gb": 3.087,
+ "peak_mem_gb": 3.63,
+ "wall_clock_s": 428.5,
+ "load_s": 51.8,
+ "tokens_generated": 27774,
+ "gpu": "T4",
+ "avg_prompt_tokens": 350.1,
+ "avg_answer_tokens": 138.9
+}
